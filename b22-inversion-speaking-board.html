@@ -1,0 +1,695 @@
+<!doctype html>
+<!--
+  Name:     Inversion speaking board · B2.2
+  Purpose:  A 4×4 board of discussion statements that use inversion. A card is
+            picked at random (or tapped), discussed with agreeing and disagreeing
+            language, and then replaced by a new card from the deck.
+            Goes with b22-inversion.html, b22-inversion-conversion.html and
+            b22-inversion-practice.html.
+  Version:  1.3 · 2026-12-03 (Useful language button with chips and Soften it; put-back marks; Hot takes as unpopular-opinion posts)
+  Edit:     All text is in the CONTENT section at the top of the script.
+            Mini-format: [words] = inverted words (highlighted).
+            Each card has an id (c01…): keep ids unchanged, because the saved
+            board uses them. "reply" is an optional quick reply for statements
+            about the speaker (So do I / Neither do I…).
+  Storage:  localStorage "b22-inversion-speaking-board.v1" (board, deck, open card)
+            and "b22-inversion-speaking-board.prefs" (sound, timer length).
+  Credit:   Class of Coffee – with AI assistance
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inversion speaking board · B2.2</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗣️</text></svg>">
+<style>
+/* ================= tokens ================= */
+:root{
+  --bg:#FFF6E3; --bg-2:#FBEFD6; --paper:#FFFDF8; --ink:#2A2135; --soft:#5E5468; --line:#E8D9BC; --hair:rgba(42,33,53,.12); --tan:#C9A06A;
+  --accent:#C2255C; --accent-soft:#FBE3EC; --ok:#17706B; --ok-soft:#DDF2EE; --bad:#B3261E;
+  /* gold for the selected card */
+  --gold:#C99A2E; --gold-1:#F7E3A1; --gold-2:#D9AE45; --gold-3:#A87A12; --gold-glow:rgba(201,154,46,.35);
+  /* category colours (card backs) and their text colours */
+  --cat1:#F7C6D6; --cat1-ink:#8E1B45; --cat1-d:#E79DB6;   /* Confessions */
+  --cat2:#FFC59E; --cat2-ink:#8A3A08; --cat2-d:#F2A06C;   /* Hot takes */
+  --cat3:#B9E3D3; --cat3-ink:#0F5C55; --cat3-d:#8FCDB7;   /* Rules to live by */
+  --cat4:#C9D9F4; --cat4-ink:#25467E; --cat4-d:#9FBBE8;   /* Then and now */
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r-s:12px; --r-m:18px; --r-l:26px;
+  --soft-shadow:0 1px 2px rgba(42,33,53,.06),0 12px 32px -14px rgba(42,33,53,.28);
+  --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.22,.61,.36,1);
+}
+/* ================= base ================= */
+*{box-sizing:border-box}
+html{touch-action:manipulation;font-size:clamp(16px,14px + .45vw,22px)}
+body{margin:0;color:var(--ink);font:400 1rem/1.55 var(--body);min-height:100vh;display:flex;flex-direction:column;
+  background:var(--bg) radial-gradient(90% 60% at 85% 0%,#FFFBF1 0%,rgba(255,246,227,0) 70%) no-repeat;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:var(--r-s)}
+button:disabled{cursor:default}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--gold-2);outline-offset:3px}
+h1,h2,h3{line-height:1.15;margin:0}
+#app{flex:1;width:100%;max-width:1400px;margin:0 auto;padding:1.2rem clamp(1rem,3vw,2.4rem) 2.4rem}
+.ico{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.5rem 1.15rem;border-radius:999px;border:1px solid var(--hair);background:var(--paper);
+  font-weight:600;color:var(--ink);text-decoration:none;text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(42,33,53,.08);transition:background .2s,box-shadow .2s,transform .12s}
+.btn:hover:not(:disabled){box-shadow:0 4px 14px -6px rgba(42,33,53,.35)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#3A2F48,#231B2E);color:#FFF8EA;border-color:#231B2E;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 6px 16px -8px rgba(35,27,46,.6)}
+.btn.good{background:linear-gradient(180deg,#1E8A80,#13645D);color:#fff;border-color:#13645D}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--soft)}
+.btn.ghost:hover:not(:disabled){background:rgba(42,33,53,.05);box-shadow:none;color:var(--ink)}
+.btn:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+mark.inv{background:linear-gradient(transparent 58%,var(--accent-soft) 58%);color:var(--accent);font-weight:700;padding:0 .08em}
+.muted{color:var(--soft)}
+.choice{border:1px solid var(--hair);background:var(--paper);padding:.3rem .8rem;font-weight:600;min-width:3.6rem;border-radius:999px}
+.choice[aria-pressed="true"]{background:var(--ink);color:#FFF8EA;border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ================= header ================= */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;padding:.4rem 0 .6rem}
+.hero h1{font:600 clamp(2rem,1.5rem + 2.8vw,3.6rem)/1.05 var(--serif);letter-spacing:-.01em}
+.hero h1 em{font-style:italic;color:var(--gold-3)}
+.hero .sub{color:var(--soft);font-weight:500;margin:.5rem 0 0;letter-spacing:.01em}
+.hero .art{flex:none;width:clamp(120px,18vw,230px);height:auto}
+@media (max-width:560px){.hero .art{width:96px}}
+.cando{background:rgba(255,253,248,.75);border:1px solid var(--hair);border-radius:var(--r-m);padding:.7rem 1.1rem;margin:.4rem 0 1.2rem;max-width:44rem;box-shadow:var(--soft-shadow);position:relative;padding-left:1.4rem}
+.cando::before{content:"";position:absolute;left:.6rem;top:.8rem;bottom:.8rem;width:3px;border-radius:3px;background:linear-gradient(var(--gold-1),var(--gold-3))}
+.cando b{display:block;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-3);font-weight:700}
+
+/* ================= controls ================= */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0 0 1rem}
+.controls .pick{font-size:1.1rem;padding:.65rem 1.5rem;min-width:12.5rem}
+.controls .pick .ico{width:1.3em;height:1.3em}
+.deckinfo{font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums;min-width:12rem}
+.deckinfo b{color:var(--ink);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:0 0 1rem;font-size:.9rem;font-weight:600;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:.45rem}
+.legend .catico{width:1.5rem;height:1.5rem}
+
+/* ================= layout: board + open card ================= */
+.stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1.6rem;align-items:start}
+@media (max-width:900px){.stage{grid-template-columns:1fr}}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.45rem,1.1vw,.9rem);padding:clamp(.5rem,1.2vw,1rem);border-radius:var(--r-l);background:rgba(255,253,248,.55);border:1px solid var(--hair)}
+.cell{aspect-ratio:1/1;min-height:44px;position:relative;container-type:size}
+.cell .empty{position:absolute;inset:0;border:1.5px dashed rgba(42,33,53,.18);border-radius:var(--r-m)}
+
+/* the glossy card back */
+.tile{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--r-m);padding:9%;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left;overflow:hidden;isolation:isolate;
+  color:var(--ci);border:1px solid rgba(42,33,53,.16);
+  background:
+    radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 55%),
+    linear-gradient(160deg,var(--c) 0%,var(--c) 55%,var(--cd) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -10px 18px -12px rgba(42,33,53,.25),0 1px 2px rgba(42,33,53,.10),0 10px 22px -12px rgba(42,33,53,.40);
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.tile::before{content:"";position:absolute;inset:-40% -60%;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 48%,rgba(255,255,255,.15) 52%,transparent 58%);transform:translateX(-30%);transition:transform .8s var(--ease)}
+.tile::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.9) 1px,transparent 1.4px);background-size:10px 10px}
+.tile:hover:not(:disabled){transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -10px 18px -12px rgba(42,33,53,.25),0 2px 4px rgba(42,33,53,.10),0 16px 30px -14px rgba(42,33,53,.45)}
+.tile:hover:not(:disabled)::before{transform:translateX(25%)}
+.tile .head{display:flex;justify-content:space-between;align-items:flex-start;gap:4px}
+.tile .no{font:600 clamp(12px,16cqw,1.6rem)/1 var(--serif);color:var(--ink);opacity:.8;font-variant-numeric:tabular-nums}
+.tile .catico{width:clamp(20px,30cqw,3.4rem);height:clamp(20px,30cqw,3.4rem);filter:drop-shadow(0 2px 2px rgba(42,33,53,.15))}
+.tile .txt{display:flex;flex-direction:column;gap:2px}
+.tile .cat{font:700 clamp(12px,13.5cqw,1.4rem)/1.1 var(--body);letter-spacing:.01em}
+.tile .top{font-weight:500;font-size:clamp(12px,12cqw,1.15rem);line-height:1.15;color:var(--ink);opacity:.8}
+@container (max-width:150px){ .tile .top{display:none} }
+@container (max-width:104px){ .tile .txt{display:none} .tile .head{flex-direction:column;align-items:flex-start;height:100%;justify-content:space-between} .tile .catico{width:clamp(18px,40cqw,2.4rem);height:clamp(18px,40cqw,2.4rem)} .tile .no{font-size:clamp(12px,22cqw,1.4rem)} }
+.tile.k1{--c:var(--cat1);--cd:var(--cat1-d);--ci:var(--cat1-ink)} .tile.k2{--c:var(--cat2);--cd:var(--cat2-d);--ci:var(--cat2-ink)}
+.tile.k3{--c:var(--cat3);--cd:var(--cat3-d);--ci:var(--cat3-ink)} .tile.k4{--c:var(--cat4);--cd:var(--cat4-d);--ci:var(--cat4-ink)}
+
+/* golden selector: sweep and open card */
+.cell .ring{position:absolute;inset:-5px;border-radius:calc(var(--r-m) + 5px);pointer-events:none;opacity:0;transition:opacity .15s}
+.cell.sweep .ring,.cell.open .ring{opacity:1}
+.cell .ring{padding:3px;background:conic-gradient(from 210deg,var(--gold-3),var(--gold-1),var(--gold-2),#FFF3C4,var(--gold-3));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.cell.open .ring{box-shadow:0 0 0 0 var(--gold-glow);animation:glow 2.4s ease-in-out infinite}
+.cell.open .tile{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(201,154,46,.4),0 18px 34px -14px rgba(168,122,18,.55)}
+.cell.open .tag{position:absolute;left:50%;bottom:-.7rem;transform:translateX(-50%);z-index:2;font:700 .82rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#3B2A05;
+  padding:.32rem .6rem;border-radius:999px;background:linear-gradient(180deg,#FBEAB0,var(--gold-2));box-shadow:0 2px 6px -1px rgba(168,122,18,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(201,154,46,0))}50%{filter:drop-shadow(0 0 8px rgba(214,170,60,.75))}}
+.tile.deal{animation:deal .6s var(--spring)}
+@keyframes deal{from{opacity:0;transform:translateY(-26px) rotate(-5deg) scale(.86)}to{opacity:1;transform:none}}
+
+/* ================= open card ================= */
+.panel{position:relative;background:var(--paper);border:1px solid var(--hair);border-radius:var(--r-l);padding:clamp(1.1rem,2.4vw,1.8rem);box-shadow:var(--soft-shadow);min-height:12rem;overflow:hidden}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--pc,var(--gold-2)),var(--pcd,var(--gold-1)))}
+.panel.k1{--pc:var(--cat1-d);--pcd:var(--cat1)} .panel.k2{--pc:var(--cat2-d);--pcd:var(--cat2)} .panel.k3{--pc:var(--cat3-d);--pcd:var(--cat3)} .panel.k4{--pc:var(--cat4-d);--pcd:var(--cat4)}
+.panel.flip{animation:flip .55s var(--ease)}
+@keyframes flip{from{opacity:0;transform:perspective(1000px) rotateY(-45deg) translateX(-12px)}to{opacity:1;transform:none}}
+.pmeta{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;margin:.2rem 0 .6rem}
+.pill{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:.2rem .7rem .2rem .3rem;background:var(--pb);color:var(--pi)}
+.pill .catico{width:1.4rem;height:1.4rem}
+.pmeta .t{font-weight:500;color:var(--soft);font-size:.9rem}
+.statement{font:500 clamp(1.4rem,1.1rem + 1.2vw,2.3rem)/1.32 var(--serif);margin:.4rem 0 1rem;letter-spacing:-.005em}
+.statement mark.inv{font-family:var(--serif);font-weight:700}
+.reply{font-size:1rem;margin:0 0 1rem;color:var(--ok);font-weight:600}
+.follow{font-size:1.08rem;margin:0 0 1rem;padding:.7rem 1rem;background:linear-gradient(90deg,#FFF6DD,rgba(255,246,221,0));border-radius:var(--r-s);position:relative}
+.follow::before{content:"";position:absolute;left:0;top:.6rem;bottom:.6rem;width:3px;border-radius:3px;background:linear-gradient(var(--gold-1),var(--gold-3))}
+.follow b{display:block;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-3);font-weight:700}
+.lang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:0 0 .9rem}
+@media (max-width:560px){.lang{grid-template-columns:1fr}}
+.lang div{border:1px solid var(--hair);border-radius:var(--r-m);padding:.6rem .8rem;background:linear-gradient(180deg,#FFFFFF,#FFFBF2)}
+.lang h3{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.25rem;font-weight:700}
+.lang .a h3{color:var(--ok)} .lang .p h3{color:#8A5A00} .lang .d h3{color:var(--bad)}
+.lang ul{margin:0;padding-left:1rem}
+.lang li{margin:.12rem 0;font-size:.95rem}
+.lang li::marker{color:var(--tan)}
+.tip{font-size:.9rem;color:var(--soft);margin:0 0 1rem}
+.timer{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;border:1px solid var(--hair);border-radius:var(--r-m);padding:.55rem .9rem;margin:0 0 1.1rem;background:rgba(251,239,214,.45)}
+.timer .lab{font-weight:600;color:var(--soft)}
+.timer .clock{font:600 clamp(1.6rem,1.3rem + 1.2vw,2.4rem)/1 var(--serif);font-variant-numeric:tabular-nums;min-width:4.2ch}
+.timer .clock.low{color:var(--bad)}
+.timer .go{width:7.5rem}
+.pactions{display:flex;flex-wrap:wrap;gap:.6rem}
+.pactions .btn{min-width:12rem}
+.placeholder{color:var(--soft)}
+.placeholder h2{font:600 1.5rem/1.2 var(--serif);color:var(--ink);margin-bottom:.5rem}
+.placeholder ol{padding-left:1.3rem;margin:.4rem 0 0}
+.placeholder li{margin:.35rem 0}
+.placeholder li::marker{color:var(--gold-3);font-family:var(--serif);font-weight:700}
+.placeholder .art{display:block;width:min(15rem,70%);height:auto;margin:1.2rem auto 0;opacity:.9}
+.endmsg{font-weight:600;color:var(--ok)}
+
+
+/* ================= useful language (chips) ================= */
+.langwrap{margin:0 0 1rem}
+.langbtn{min-width:15rem;justify-content:space-between}
+.langbtn .chev{display:inline-flex;transition:transform .2s}
+.langbtn .chev.up{transform:rotate(180deg)}
+.langpanel{margin-top:.7rem;border:1px solid var(--hair);border-radius:var(--r-m);padding:.8rem 1rem;background:linear-gradient(180deg,#FFFFFF,#FFFBF2)}
+.lg{display:grid;grid-template-columns:1fr;gap:.35rem;align-items:start;padding:.55rem 0;border-bottom:1px solid var(--hair)}
+.lg:last-of-type{border-bottom:0}
+.lg h3{font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.lg.a h3{color:var(--ok)} .lg.p h3{color:#8A5A00} .lg.d h3{color:var(--bad)} .lg.s h3{color:#5B4B8A}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{display:inline-block;padding:.3rem .75rem;border-radius:999px;font-size:.95rem;line-height:1.35;border:1px solid var(--hair);background:#fff;box-shadow:0 1px 2px rgba(42,33,53,.06)}
+.lg.a .chip{background:#EEF8F5;border-color:#CFEBE3} .lg.p .chip{background:#FFF6E0;border-color:#F1E1B5} .lg.d .chip{background:#FDEEEC;border-color:#F4D3CF} .lg.s .chip{background:#F2EFFA;border-color:#DED6F2}
+.langpanel .tip{margin:.6rem 0 0}
+
+/* ================= hot takes as an "unpopular opinion" post ================= */
+.post{margin:.4rem 0 1rem;border:1px solid var(--hair);border-radius:var(--r-m);background:#fff;padding:.9rem 1.1rem .7rem;box-shadow:0 1px 2px rgba(42,33,53,.06),0 10px 24px -16px rgba(138,58,8,.45)}
+.phead{display:flex;align-items:center;gap:.6rem}
+.avatar{width:2.4rem;height:2.4rem;flex:none}
+.pname{display:flex;flex-direction:column;line-height:1.2;font-size:.95rem}
+.pname span{color:var(--soft);font-size:.85rem}
+.ptag{margin-left:auto;white-space:nowrap;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cat2-ink);background:var(--cat2);padding:.2rem .6rem;border-radius:999px}
+.post .post-text{margin:.6rem 0 .5rem}
+.pfoot{display:flex;gap:1.6rem;color:var(--soft);padding:.3rem 0 .5rem;border-bottom:1px solid var(--hair)}
+.pfoot .ico{width:1.15rem;height:1.15rem}
+.preply{display:flex;align-items:center;gap:.5rem;color:var(--soft);font-size:.95rem;padding-top:.55rem;font-style:italic}
+.preply .ico{width:1rem;height:1rem}
+
+/* ================= put-back mark ================= */
+.tile .hr{display:flex;align-items:center;gap:4px}
+.cell.open .backmark{visibility:hidden}
+.pmeta .bk{display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;font-weight:600;color:var(--soft);border:1px dashed var(--hair);border-radius:999px;padding:.1rem .55rem}
+.backmark{display:inline-flex;align-items:center;gap:2px;font:700 clamp(12px,13.5cqw,1.2rem)/1 var(--body);color:var(--ink);background:rgba(255,255,255,.85);border:1px solid var(--hair);border-radius:999px;padding:.15rem .4rem .15rem .3rem}
+.backmark .ico{width:1em;height:1em;stroke-width:2.2}
+@container (max-width:104px){ .tile .hr{flex-direction:column-reverse;align-items:flex-start;gap:3px} .backmark{padding:.1rem .25rem} }
+
+/* ================= settings ================= */
+.linkcard{border:1px solid var(--hair);border-radius:var(--r-m);padding:1rem 1.2rem;background:var(--paper);margin:.8rem 0;max-width:44rem;box-shadow:var(--soft-shadow)}
+.linkcard h3{font:600 1.15rem/1.2 var(--serif);margin-bottom:.2rem}
+.linkcard p{margin:.1rem 0 .7rem;color:var(--soft)}
+.qrbox{margin-top:.8rem;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem}
+.qrbox svg{width:min(24rem,80vw,60vh);height:auto;background:#fff;border-radius:12px;border:1px solid var(--hair);padding:6px}
+.url{font-size:.85rem;color:var(--soft);word-break:break-all}
+
+/* ================= footer (Class of Coffee signature) ================= */
+.coc-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:7px 20px;
+  background:var(--coc-tan,#E6C496);color:var(--coc-coffee-dark,#5A2D0C);font-family:var(--coc-body,'Nunito','Segoe UI',Verdana,sans-serif);font-size:13px;line-height:1.4}
+.coc-footer__brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.coc-footer__mark{width:30px;height:30px;flex:none}
+.coc-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+.coc-footer a:focus-visible{outline:2px solid var(--coc-coffee-dark,#5A2D0C);outline-offset:3px;border-radius:4px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<p id="status" class="sr" role="status" aria-live="polite"></p>
+<footer class="coc-footer">
+  <span class="coc-footer__brand">
+    <svg class="coc-footer__mark" xmlns="http://www.w3.org/2000/svg" viewBox="4 4 48 48" aria-hidden="true" focusable="false"><path d="M42.57 20.25A16.5 16.5 0 1 0 42.57 35.75L38.77 33.73A12.2 12.2 0 1 1 38.77 22.27Z" fill="#EDE3D6"/><path d="M42.57 20.25A16.5 16.5 0 1 0 42.57 35.75L40.89 34.85A14.6 14.6 0 1 1 40.89 21.15Z" fill="#D9C8B2"/><path d="M48.31 17.2A23 23 0 1 0 48.31 38.8A3.25 3.25 0 0 0 42.57 35.75A16.5 16.5 0 1 1 42.57 20.25A3.25 3.25 0 0 0 48.31 17.2Z" fill="#A2521A" stroke="#5A2D0C" stroke-width="1.8" stroke-linejoin="round"/><circle cx="28" cy="28" r="12.2" fill="#744823" stroke="#5A3517" stroke-width="1"/><path d="M32.5 22.64A7.0 7.0 0 1 0 32.5 33.36L32.64 32.21A5.5 5.5 0 1 1 32.64 23.79Z" fill="#F3E2BF" stroke="#F3E2BF" stroke-width="0.7" stroke-linejoin="round"/></svg>
+    <span>Class of Coffee – with AI assistance</span>
+  </span>
+  <a href="https://classofcoffee.com">classofcoffee.com</a>
+</footer>
+<script>
+/* ================= CONTENT (edit here) ================= */
+const CONTENT = {
+  title: 'Inversion speaking board',
+  subtitle: 'B2.2 · Agree, disagree and say why',
+  canDo: 'I can agree and disagree with opinions that use inversion, and say why.',
+  publishedUrl: 'https://as1-design.github.io/english-learning-activities/b22-inversion-speaking-board.html',
+  hubUrl: 'b22-inversion.html',
+  timerChoices: [60, 120, 180],   // seconds
+
+  how: [
+    'Tap Pick a card, or tap a card on the board.',
+    'Read the statement aloud. Do you agree or disagree? Say why.',
+    'Use the language in the boxes, and answer the follow-up question.',
+    'Tap Done, next round. The card leaves the board and a new card takes its place.',
+  ],
+
+  categories: [
+    { id: 1, name: 'Confessions', icon: 'confess', desc: 'Is it true for you?' },
+    { id: 2, name: 'Hot takes', icon: 'hot', desc: 'A strong opinion to argue with.' },
+    { id: 3, name: 'Rules to live by', icon: 'rules', desc: 'Is it good advice?' },
+    { id: 4, name: 'Then and now', icon: 'then', desc: 'Have things really changed?' },
+  ],
+
+  language: {
+    agree: ['So do I. / Neither do I.', 'I couldn’t agree more.', 'That’s exactly what I think.', 'You’ve got a point there.'],
+    partly: ['I agree up to a point, but…', 'That depends on…', 'I see what you mean, but…', 'That’s true for some people.'],
+    disagree: ['I’m not so sure about that.', 'I’m afraid I disagree.', 'I see it differently.', 'Actually, I’d say the opposite.'],
+    soften: ['I’m not sure I’d go that far.', 'I can see why people say that, but…', 'That’s an interesting point, although…', 'You may be right, but I tend to think…'],
+    softenTip: 'British speakers often soften disagreement. Try one of these instead of a direct “I disagree”.',
+    tip: 'Statements that start with a negative word (Never, Rarely, Seldom, Little, Not…) are negative, so you agree with Neither do I or Nor have I.',
+  },
+  // How Hot takes cards are shown: as an anonymous "unpopular opinion" post.
+  post: { name: 'Unpopular opinion', handle: '@anyone', replyPrompt: 'What would you reply?' },
+
+  // cat = category id, topic = small label, s = statement ([..] = inverted words),
+  // q = follow-up question, reply = optional quick reply.
+  cards: [
+    // ---- Confessions ----
+    { id: 'c01', cat: 1, topic: 'Books', s: '[Rarely do I] finish a book that doesn’t grab me in the first fifty pages.', q: 'What was the last book you gave up on?', reply: 'Neither do I. / I do!' },
+    { id: 'c02', cat: 1, topic: 'Christmas · Films', s: '[Never have I] watched a Christmas film to the end without checking my phone.', q: 'Which Christmas film can you watch again and again?', reply: 'Neither have I. / I have!' },
+    { id: 'c03', cat: 1, topic: 'Shopping', s: '[Seldom do I] buy something in the sales that I actually need.', q: 'What’s the worst thing you’ve bought in the sales?', reply: 'Neither do I. / I do!' },
+    { id: 'c04', cat: 1, topic: 'Winter', s: 'Not until the first frosty morning [do I] accept that winter has arrived.', q: 'What tells you that winter has really started?', reply: 'Neither do I. / I do!' },
+    { id: 'c05', cat: 1, topic: 'Christmas', s: '[Little did I] know as a child how much work a Christmas dinner takes.', q: 'Who does most of the work at your family celebrations?', reply: 'Neither did I. / I did!' },
+    { id: 'c06', cat: 1, topic: 'Series', s: 'Only after the last episode [do I] realise how much time I’ve spent on a series.', q: 'How many hours do you think you’ve spent on your favourite series?', reply: 'So do I. / I don’t.' },
+    { id: 'c07', cat: 1, topic: 'December', s: '[Not once have I] kept a New Year’s resolution beyond January.', q: 'What resolution would you actually like to keep?', reply: 'Neither have I. / I have!' },
+    { id: 'c08', cat: 1, topic: 'Shopping', s: '[No sooner do I] finish my Christmas shopping than I remember someone I’ve forgotten.', q: 'Do you plan your presents or buy them at the last minute?', reply: 'So do I. / I don’t.' },
+    { id: 'c09', cat: 1, topic: 'Winter', s: '[Never do I] feel as cosy as on a cold winter evening at home.', q: 'What does your perfect winter evening look like?', reply: 'Neither do I. / I do!' },
+    { id: 'c10', cat: 1, topic: 'Books · Films', s: '[Rarely have I] enjoyed a film adaptation more than the book.', q: 'Can you think of a film that was better than the book?', reply: 'Neither have I. / I have!' },
+    { id: 'c11', cat: 1, topic: 'Books · Life', s: 'Only when I’m on holiday [do I] have time to read for pleasure.', q: 'When and where do you usually read?', reply: 'So do I. / I don’t.' },
+    { id: 'c12', cat: 1, topic: 'Series', s: 'So addictive [was the last series] I watched that I stayed up far too late.', q: 'Which series has kept you awake at night?', reply: 'So did I. / I didn’t.' },
+    // ---- Hot takes ----
+    { id: 'c13', cat: 2, topic: 'Christmas · December', s: '[Under no circumstances should] Christmas decorations go up before December.', q: 'When do decorations go up where you live?' },
+    { id: 'c14', cat: 2, topic: 'Christmas · Shopping', s: '[Not only are Christmas jumpers] ugly, but they are also a waste of money.', q: 'Would you ever wear one? Why or why not?' },
+    { id: 'c15', cat: 2, topic: 'Films', s: '[Rarely is a sequel] better than the original film.', q: 'Which sequel or remake disappointed you most?' },
+    { id: 'c16', cat: 2, topic: 'Series', s: '[Never has television] been better than it is today.', q: 'What was television like when you were a child?' },
+    { id: 'c17', cat: 2, topic: 'Books', s: '[Seldom does a bestseller] deserve all the attention it gets.', q: 'Have you ever read a bestseller that you didn’t like?' },
+    { id: 'c18', cat: 2, topic: 'Shopping', s: '[Not only is online shopping] more convenient, but it is also better for the planet.', q: 'Where do you prefer to shop, online or in town?' },
+    { id: 'c19', cat: 2, topic: 'Winter · Films', s: 'Only in films [is a white Christmas] truly romantic.', q: 'Have you ever had a white Christmas? What was it like?' },
+    { id: 'c20', cat: 2, topic: 'December · Shopping', s: '[Little do most people] know how stressful December is for shop workers.', q: 'Have you ever worked in a shop or a restaurant in December?' },
+    { id: 'c22', cat: 2, topic: 'Christmas', s: '[Such is the pressure] to buy presents that Christmas has lost its meaning.', q: 'What do you think Christmas should be about?' },
+    { id: 'c24', cat: 2, topic: 'Winter · Life', s: 'Not until spring [does life] really start again after winter.', q: 'Which season do you have the most energy in?' },
+    // ---- Rules to live by ----
+    { id: 'c25', cat: 3, topic: 'Winter · Life', s: '[Should you] ever feel low in winter, the best cure is time outdoors.', q: 'What helps you when the days are short and dark?' },
+    { id: 'c26', cat: 3, topic: 'Shopping · December', s: '[On no account should you] go shopping on Christmas Eve.', q: 'What’s the most stressful shopping trip you remember?' },
+    { id: 'c27', cat: 3, topic: 'Books', s: 'Only by switching off your phone [can you] really enjoy a good book.', q: 'Do you read on paper, on a screen or on your phone?' },
+    { id: 'c29', cat: 3, topic: 'December · Life', s: '[Were I] in charge of the calendar, December would be one long holiday.', q: 'What would you change about the calendar?' },
+    { id: 'c30', cat: 3, topic: 'Christmas · Shopping', s: '[Under no circumstances should a present] be a gift card.', q: 'What’s the best present you’ve ever received?' },
+    { id: 'c31', cat: 3, topic: 'Books · Films', s: 'Only if you have read the book [should you] complain about the film.', q: 'Which film adaptation do people complain about most?' },
+    { id: 'c32', cat: 3, topic: 'Series', s: 'Not until you have watched three episodes [should you] decide whether a series is good.', q: 'How long do you give a new series before you give up?' },
+    { id: 'c33', cat: 3, topic: 'Books · Life', s: '[Were I] less busy, I would read a book a week.', q: 'What would you do with an extra free day each week?' },
+    { id: 'c35', cat: 3, topic: 'Christmas · Life', s: 'Only when you live abroad [do you] understand what home means at Christmas.', q: 'Have you ever spent the holidays away from home?' },
+    // ---- Then and now ----
+    { id: 'c37', cat: 4, topic: 'Shopping', s: '[Never before have we] bought so many things we don’t need.', q: 'What’s something you bought and never used?' },
+    { id: 'c38', cat: 4, topic: 'Christmas', s: 'Not since I was a child [have I] felt real excitement on Christmas Eve.', q: 'What did Christmas Eve feel like when you were a child?', reply: 'Neither have I. / I have!' },
+    { id: 'c39', cat: 4, topic: 'Winter', s: '[Rarely do winters] feel as cold as they did when we were children.', q: 'How have winters changed where you live?' },
+    { id: 'c40', cat: 4, topic: 'Series', s: '[Not only do we] watch more series than before, but we also forget them faster.', q: 'Which series do you still remember well, years later?' },
+    { id: 'c41', cat: 4, topic: 'Books', s: '[Seldom do young people] read printed books these days.', q: 'Do the young people you know read? What?' },
+    { id: 'c42', cat: 4, topic: 'December', s: '[Only recently have I] started to enjoy December.', q: 'How do you feel about December now?', reply: 'So have I. / I haven’t.' },
+    { id: 'c43', cat: 4, topic: 'Films', s: 'So expensive [has the cinema] become that going to see a film feels like a special event.', q: 'When did you last go to the cinema, and what did you see?' },
+    { id: 'c44', cat: 4, topic: 'Christmas · Shopping', s: '[No sooner does one Christmas] end than the shops start preparing for the next.', q: 'When do you think Christmas should start in the shops?' },
+    { id: 'c45', cat: 4, topic: 'Life', s: '[Never have people] had so much choice and so little time.', q: 'Do you find it hard to choose? Give an example.' },
+    { id: 'c46', cat: 4, topic: 'Films', s: '[Little did we] imagine twenty years ago that we would watch films on our phones.', q: 'Where do you usually watch films now?' },
+    { id: 'c47', cat: 4, topic: 'Winter', s: '[Not until recently did I] realise how much I love long winter nights.', q: 'What do you enjoy doing on long winter nights?', reply: 'Neither did I. / I always knew!' },
+    { id: 'c48', cat: 4, topic: 'December · Life', s: 'Only in the last few years [has December] become the busiest month of my year.', q: 'Which is the busiest month of the year for you, and why?' },
+  ],
+};
+
+/* ================= state ================= */
+const KEY = 'b22-inversion-speaking-board.v1', PKEY = 'b22-inversion-speaking-board.prefs';
+// S (saved): board = 16 card ids or null, deck = ids still to deal, open = index of the open square or -1, done = number discussed
+let S = null;
+let P = { sound: true, timer: 120 };
+const V = { screen: 'board', sweeping: false, dealt: -1, flipKey: '', qr: false, confirmNew: false, last: '' };
+const T = { left: 120, running: false, endAt: 0, tick: null, lastTick: 0 };
+
+/* ================= logic ================= */
+const cardById = id => CONTENT.cards.find(c => c.id === id);
+const catOf = c => CONTENT.categories.find(k => k.id === c.cat);
+function shuffle(a){ const b = a.slice(); for (let i = b.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+// A new board: a balanced start with four cards from each category where possible.
+function newBoard(){
+  const byCat = CONTENT.categories.map(k => shuffle(CONTENT.cards.filter(c => c.cat === k.id).map(c => c.id)));
+  const first = []; byCat.forEach(list => first.push(...list.splice(0, 4)));
+  const rest = shuffle(byCat.flat());
+  S = { v: 1, board: shuffle(first).concat(Array(16).fill(null)).slice(0, 16), deck: rest, open: -1, done: 0, used: [], back: {} };
+  save();
+}
+const filled = () => S.board.map((id, i) => id ? i : -1).filter(i => i >= 0);
+function openSquare(i){ if (!S.board[i]) return; S.open = i; save(); timerReset(); }
+function closeCard(){ const id = S.board[S.open]; if (id) S.back[id] = (S.back[id] || 0) + 1; S.open = -1; save(); timerStop(); }
+function doneRound(){
+  const i = S.open; if (i < 0) return;
+  S.used.push(S.board[i]);
+  S.board[i] = S.deck.length ? S.deck.shift() : null;
+  S.done++; S.open = -1; V.dealt = S.board[i] ? i : -1;
+  save(); timerStop();
+}
+
+/* ----- timer ----- */
+function timerReset(){ clearInterval(T.tick); T.left = P.timer; T.running = false; T.lastTick = 0; }
+function timerStop(){ clearInterval(T.tick); T.running = false; }
+function timerToggle(){
+  if (T.running){ T.left = Math.max(0, (T.endAt - Date.now()) / 1000); timerStop(); }
+  else { if (T.left <= 0) T.left = P.timer; T.endAt = Date.now() + T.left * 1000; T.running = true; clearInterval(T.tick); T.tick = setInterval(timerTick, 250); }
+  drawTimer();
+}
+function timerTick(){
+  const left = Math.max(0, (T.endAt - Date.now()) / 1000), s = Math.ceil(left);
+  if (s <= 5 && s > 0 && s !== T.lastTick){ T.lastTick = s; sfx.tick(); }
+  T.left = left;
+  if (left <= 0){ timerStop(); sfx.chime(); }
+  drawTimer();
+}
+
+/* ================= text helpers ================= */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/\[([^\]]+)\]/g, '<mark class="inv">$1</mark>');
+
+/* ================= QR code ================= */
+const QR = (() => {
+  const EC = [null,[10,1,16,0,0],[16,1,28,0,0],[26,1,44,0,0],[18,2,32,0,0],[24,2,43,0,0],[16,4,27,0,0],[18,4,31,0,0],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44]];
+  const AL = [null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const div = d => { const r = new Array(d).fill(0); r[d - 1] = 1; let root = 1; for (let i = 0; i < d; i++){ for (let j = 0; j < d; j++){ r[j] = mul(r[j], root); if (j + 1 < d) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+  const rem = (data, dv) => { const r = dv.map(() => 0); for (const b of data){ const f = b ^ r.shift(); r.push(0); dv.forEach((c, i) => { r[i] ^= mul(c, f); }); } return r; };
+  return function make(text){
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let ver = 0;
+    for (let v = 1; v <= 10; v++){ const e = EC[v], cap = e[1] * e[2] + e[3] * e[4]; const cb = v < 10 ? 8 : 16; if (4 + cb + bytes.length * 8 <= cap * 8){ ver = v; break; } }
+    if (!ver) return null;
+    const [ecl, b1, d1, b2, d2] = EC[ver], cap = b1 * d1 + b2 * d2, size = ver * 4 + 17;
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let p = 0xEC; data.length < cap; p ^= 0xEC ^ 0x11) data.push(p);
+    const blocks = []; let k = 0; const dv = div(ecl);
+    for (let i = 0; i < b1 + b2; i++){ const len = i < b1 ? d1 : d2; const d = data.slice(k, k + len); k += len; blocks.push({ d, e: rem(d, dv) }); }
+    const all = []; const maxD = Math.max(d1, d2);
+    for (let i = 0; i < maxD; i++) blocks.forEach(b => { if (i < b.d.length) all.push(b.d[i]); });
+    for (let i = 0; i < ecl; i++) blocks.forEach(b => all.push(b.e[i]));
+    const M = Array.from({ length: size }, () => new Array(size).fill(false));
+    const F = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, v) => { M[y][x] = v; F[y][x] = true; };
+    for (let i = 0; i < size; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size){ const d = Math.max(Math.abs(dx), Math.abs(dy)); set(x, y, d !== 2 && d !== 4); } } });
+    const al = AL[ver], last = al.length - 1;
+    al.forEach((ax, i) => al.forEach((ay, j) => { if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const fmtBits = mask => { const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412; const g = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i));
+      set(8, size - 8, true); };
+    fmtBits(0);
+    if (ver >= 7){ let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r;
+      for (let i = 0; i < 18; i++){ const v = ((b >>> i) & 1) === 1, a = size - 11 + (i % 3), c = Math.floor(i / 3); set(a, c, v); set(c, a, v); } }
+    let bi = 0;
+    for (let right = size - 1; right >= 1; right -= 2){ if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++){ const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+        if (!F[y][x] && bi < all.length * 8){ M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; } } }
+    const masks = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && masks[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => { let p = 0, dark = 0;
+      for (let y = 0; y < size; y++){ let run = 1, runV = 1; for (let x = 0; x < size; x++){ if (M[y][x]) dark++;
+        if (x > 0){ if (M[y][x] === M[y][x - 1]){ run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+                    if (M[x][y] === M[x - 1][y]){ runV++; if (runV === 5) p += 3; else if (runV > 5) p++; } else runV = 1; }
+        if (x < size - 1 && y < size - 1 && M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) p += 3; } }
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10; return p; };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++){ apply(m); fmtBits(m); const p = penalty(); if (p < bestP){ bestP = p; best = m; } apply(m); }
+    apply(best); fmtBits(best);
+    let path = ''; for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (M[y][x]) path += `M${x + 4} ${y + 4}h1v1h-1z`;
+    const n = size + 8;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  };
+})();
+function pageUrl(){ return /^https?:/.test(location.protocol) ? location.origin + location.pathname : CONTENT.publishedUrl; }
+
+/* ================= vector art ================= */
+const CATART = {
+  confess: '<path d="M10 11h28a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H23l-9 6.5V34h-4a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4z" fill="#fff" stroke="var(--cat1-ink)" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 29.5s-6.4-3.8-6.4-8a3.3 3.3 0 0 1 6.4-1.4 3.3 3.3 0 0 1 6.4 1.4c0 4.2-6.4 8-6.4 8z" fill="var(--cat1-d)" stroke="var(--cat1-ink)" stroke-width="1.7" stroke-linejoin="round"/>',
+  hot: '<path d="M24 5c2.4 7.5 11 10.5 11 21a11 11 0 0 1-22 0c0-5.6 3.2-8.6 5.4-10.8 0 4.2 2 6.6 4.4 6.8C21.6 16.5 22.6 10.5 24 5z" fill="var(--cat2-d)" stroke="var(--cat2-ink)" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 24.5c2.2 3.2 5.4 4.4 5.4 8.4a5.4 5.4 0 0 1-10.8 0c0-3.4 3.2-5.2 5.4-8.4z" fill="#fff" stroke="var(--cat2-ink)" stroke-width="1.7" stroke-linejoin="round"/>',
+  rules: '<circle cx="24" cy="24" r="16.5" fill="#fff" stroke="var(--cat3-ink)" stroke-width="2.2"/><path d="M24 10.5v3.2M24 34.3v3.2M10.5 24h3.2M34.3 24h3.2" stroke="var(--cat3-ink)" stroke-width="2" stroke-linecap="round"/><path d="M30.5 17.5 26.6 26.6l-9.1 3.9 3.9-9.1z" fill="var(--cat3-d)" stroke="var(--cat3-ink)" stroke-width="1.7" stroke-linejoin="round"/><circle cx="24" cy="24" r="1.9" fill="var(--cat3-ink)"/>',
+  then: '<path d="M13.5 7.5h21M13.5 40.5h21" stroke="var(--cat4-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M16 7.5c0 8.5 8 10.2 8 16.5S16 32 16 40.5h16c0-8.5-8-10.2-8-16.5s8-8 8-16.5z" fill="#fff" stroke="var(--cat4-ink)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19 37.5c1.2-4.2 5-5 5-7.4 0 2.4 3.8 3.2 5 7.4z" fill="var(--cat4-d)"/><path d="M20 13.5h8c-1.2 2.4-4 3.2-4 5.2 0-2-2.8-2.8-4-5.2z" fill="var(--cat4-d)"/>',
+};
+const catIcon = n => `<svg class="catico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${CATART[n] || ''}</svg>`;
+const ICONS = {
+  die: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.3" fill="currentColor" stroke="none"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  reply: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-9.4A4 4 0 0 1 12 8a4 4 0 0 1 7 2.6c0 5-7 9.4-7 9.4z"/>',
+  share: '<path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/>',
+};
+const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`;
+// Header illustration: three glossy cards fanned out, the front one with the golden ring, and two snowflakes.
+let ART_N = 0;
+function heroArt(cls){
+  const u = 'a' + (++ART_N);
+  const card = (x, y, rot, g, ring) => `<g transform="rotate(${rot} ${x + 40} ${y + 48})">
+    <rect x="${x}" y="${y}" width="80" height="96" rx="14" fill="url(#${u}${g})" stroke="rgba(42,33,53,.18)"/>
+    <path d="M${x + 6} ${y + 30} L${x + 58} ${y + 6} L${x + 74} ${y + 6} L${x + 10} ${y + 40}z" fill="#fff" opacity=".45"/>
+    ${ring ? `<rect x="${x - 5}" y="${y - 5}" width="90" height="106" rx="18" fill="none" stroke="url(#${u}gd)" stroke-width="3"/>` : ''}</g>`;
+  const flake = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#C9A06A" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M0 -${r}V${r}M-${r * .87} -${r / 2} ${r * .87} ${r / 2}M-${r * .87} ${r / 2} ${r * .87} -${r / 2}"/><path d="M-2.5 -${r - 3} 0 -${r - 5.5} 2.5 -${r - 3}M-2.5 ${r - 3} 0 ${r - 5.5} 2.5 ${r - 3}"/></g>`;
+  return `<svg class="${cls}" viewBox="0 0 250 165" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="${u}g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FDE3EC"/><stop offset="1" stop-color="#E79DB6"/></linearGradient>
+      <linearGradient id="${u}g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DDF3EA"/><stop offset="1" stop-color="#8FCDB7"/></linearGradient>
+      <linearGradient id="${u}g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6EEFB"/><stop offset="1" stop-color="#9FBBE8"/></linearGradient>
+      <linearGradient id="${u}gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A87A12"/><stop offset=".45" stop-color="#F7E3A1"/><stop offset="1" stop-color="#C99A2E"/></linearGradient>
+    </defs>
+    ${flake(20, 30, 11)}${flake(232, 20, 8)}${flake(222, 150, 6)}
+    ${card(30, 42, -14, 'g4', false)}${card(84, 30, 2, 'g3', false)}${card(140, 44, 15, 'g1', true)}
+    <path d="M206 34l2.2 5.6 5.6 2.2-5.6 2.2-2.2 5.6-2.2-5.6-5.6-2.2 5.6-2.2z" fill="url(#${u}gd)"/>
+  </svg>`;
+}
+
+/* ================= display ================= */
+const app = document.getElementById('app');
+function render(){ V.screen === 'settings' ? renderSettings() : renderBoard(); }
+
+function tileHTML(i){
+  const id = S.board[i];
+  if (!id) return `<div class="cell"><div class="empty" aria-hidden="true"></div><span class="sr">Empty square</span></div>`;
+  const c = cardById(id), k = catOf(c);
+  const cls = `tile k${c.cat}${V.dealt === i ? ' deal' : ''}`;
+  return `<div class="cell${S.open === i ? ' open' : ''}" data-cell="${i}"><span class="ring" aria-hidden="true"></span><button class="${cls}" data-act="tile" data-i="${i}" aria-label="${esc(k.name)}: ${esc(c.topic)}${S.back[id] ? `, put back ${S.back[id]} ${S.back[id] === 1 ? 'time' : 'times'}` : ''}${S.open === i ? ' (open)' : ''}">
+    <span class="head" aria-hidden="true"><span class="no">${i + 1}</span><span class="hr">${S.back[id] ? `<span class="backmark">${icon('undo')}${S.back[id]}</span>` : ''}${catIcon(k.icon)}</span></span><span class="txt" aria-hidden="true"><span class="cat">${esc(k.name)}</span><span class="top">${esc(c.topic)}</span></span></button>${S.open === i ? '<span class="tag" aria-hidden="true">Open</span>' : ''}</div>`;
+}
+function panelHTML(){
+  if (S.open < 0 || !S.board[S.open]){
+    const left = filled().length;
+    return `<div class="panel placeholder" id="panel">
+      ${left ? `<h2>How to play</h2><ol>${CONTENT.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>${heroArt('art')}`
+             : `<h2>All the cards have been discussed</h2><p class="endmsg">Well done! You discussed ${S.done} statements. Tap New board to play again.</p>`}
+    </div>`;
+  }
+  const c = cardById(S.board[S.open]), k = catOf(c), L = CONTENT.language;
+  return `<div class="panel k${c.cat}${V.flipKey !== c.id ? ' flip' : ''}" id="panel">
+    <div class="pmeta"><span class="pill" style="--pb:var(--cat${c.cat});--pi:var(--cat${c.cat}-ink)">${catIcon(k.icon)}${esc(k.name)}</span><span class="t">${esc(c.topic)} · ${esc(k.desc)}</span>${S.back[c.id] ? `<span class="bk">${icon('undo')}Put back ${S.back[c.id]} ${S.back[c.id] === 1 ? 'time' : 'times'} before</span>` : ''}</div>
+    ${c.cat === 2 ? postHTML(c) : `<p class="statement">${fmt(c.s)}</p>`}
+    ${c.reply ? `<p class="reply">Quick reply: ${esc(c.reply)}</p>` : ''}
+    <div class="follow"><b>Follow-up question</b>${esc(c.q)}</div>
+    ${langHTML(L)}
+    <div class="timer" id="timer"></div>
+    <div class="pactions"><button class="btn primary" data-act="done">Done, next round →</button><button class="btn ghost" data-act="close">Put it back</button></div>
+  </div>`;
+}
+function postHTML(c){
+  const P_ = CONTENT.post;
+  return `<figure class="post">
+    <div class="phead"><svg class="avatar" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="var(--cat2)"/><circle cx="20" cy="16" r="6.5" fill="#fff" opacity=".9"/><path d="M8 33c2.5-6 7-8.5 12-8.5S29.5 27 32 33" fill="#fff" opacity=".9"/></svg>
+      <span class="pname"><b>${esc(P_.name)}</b><span>${esc(P_.handle)}</span></span><span class="ptag">Hot take</span></div>
+    <blockquote class="statement post-text">${fmt(c.s)}</blockquote>
+    <div class="pfoot" aria-hidden="true"><span>${icon('reply')}</span><span>${icon('heart')}</span><span>${icon('share')}</span></div>
+    <div class="preply" aria-hidden="true">${icon('reply')}<span>${esc(P_.replyPrompt)}</span></div>
+  </figure>`;
+}
+function langHTML(L){
+  const open = langOpen();
+  const group = (cls, title, list) => `<div class="lg ${cls}"><h3>${title}</h3><div class="chips">${list.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div></div>`;
+  return `<div class="langwrap">
+    <button class="btn langbtn" data-act="lang" aria-expanded="${open}" aria-controls="lang">${open ? 'Hide useful language' : 'Useful language'} <span class="chev${open ? ' up' : ''}">${icon('chev')}</span></button>
+    ${open ? `<div class="langpanel" id="lang">
+      ${group('a', 'Agreeing', L.agree)}${group('p', 'Partly', L.partly)}${group('d', 'Disagreeing', L.disagree)}
+      ${group('s', 'Soften it', L.soften)}
+      <p class="tip">${esc(L.softenTip)} ${esc(L.tip)}</p>
+    </div>` : ''}
+  </div>`;
+}
+// The language panel starts open on phones and closed on bigger screens; a tap overrides it.
+function langOpen(){ return V.lang === null || V.lang === undefined ? matchMedia('(max-width: 560px)').matches : V.lang; }
+function renderBoard(){
+  const left = filled().length, picking = V.sweeping;
+  const prevFlip = V.flipKey;
+  app.innerHTML = `
+    <header class="hero"><div><h1>${esc(CONTENT.title).replace('speaking', '<em>speaking</em>')}</h1><p class="sub">${esc(CONTENT.subtitle)}</p></div>${heroArt('art')}</header>
+    <div class="cando"><b>Can do</b>${esc(CONTENT.canDo)}</div>
+    <div class="controls">
+      <button class="btn primary pick" data-act="pick"${left && !picking ? '' : ' disabled'}>${icon('die')} Pick a card</button>
+      <span class="deckinfo"><b>${left}</b> on the board · <b>${S.deck.length}</b> in the deck</span>
+      <button class="btn" style="min-width:13.5rem" data-act="newboard">${V.confirmNew ? 'Tap again to confirm' : 'New board'}</button>
+      <button class="btn ghost" data-act="settings">${icon('settings')} Settings</button>
+    </div>
+    <div class="legend" aria-label="Categories">${CONTENT.categories.map(k => `<span>${catIcon(k.icon)}${esc(k.name)}</span>`).join('')}</div>
+    <div class="stage">
+      <div class="board" role="group" aria-label="Board">${S.board.map((_, i) => tileHTML(i)).join('')}</div>
+      ${panelHTML()}
+    </div>`;
+  if (S.open >= 0 && S.board[S.open]) V.flipKey = S.board[S.open];
+  if (prevFlip !== V.flipKey) {} // the flip class was decided above
+  V.dealt = -1;
+  drawTimer();
+}
+function drawTimer(){
+  const el = document.getElementById('timer'); if (!el) return;
+  const secs = Math.ceil(T.left), m = Math.floor(secs / 60), s = String(secs % 60).padStart(2, '0');
+  const full = T.left >= P.timer;
+  el.innerHTML = `<span class="lab">Timer (optional)</span>
+    <span class="clock${secs <= 10 && T.running ? ' low' : ''}">${m}:${s}</span>
+    <button class="btn go${T.running ? '' : ' good'}" data-act="tgo">${T.running ? 'Pause' : (full ? 'Start' : T.left > 0 ? 'Resume' : 'Again')}</button>
+    ${CONTENT.timerChoices.map(c => `<button class="choice" data-act="tlen" data-s="${c}" aria-pressed="${P.timer === c}"${T.running ? ' disabled' : ''}>${c / 60} min</button>`).join('')}`;
+}
+function renderSettings(){
+  const url = pageUrl();
+  app.innerHTML = `<div class="row" style="margin:.6rem 0 1rem"><button class="btn ghost" data-act="back">${icon('back')} Board</button><h1 style="font:600 1.8rem/1.2 var(--serif)">Settings</h1></div>
+    <div class="linkcard"><h3>QR code for this page</h3><p>Show it on the board so that groups can open the speaking board on a phone.</p>
+      <button class="btn" style="min-width:10rem" data-act="qr">${V.qr ? 'Hide QR code' : 'Show QR code'}</button>
+      ${V.qr ? `<div class="qrbox">${QR(url) || ''}<span class="url">${esc(url)}</span></div>` : ''}</div>
+    <div class="linkcard"><h3>Sound</h3><p>Sounds for picking a card and for the timer.</p><button class="btn" style="min-width:8rem" data-act="sound">${P.sound ? 'Sound: on' : 'Sound: off'}</button></div>
+    <div class="linkcard"><h3>Full screen</h3><p>You can also press F.</p><button class="btn" data-act="full">${icon('expand')} Full screen</button></div>
+    <div class="linkcard"><h3>More inversion practice</h3><p>Go back to the explanation, practice and games.</p><a class="btn" href="${esc(CONTENT.hubUrl)}">← Inversion hub</a></div>`;
+}
+
+/* ----- random pick with a short sweep across the board ----- */
+function pickRandom(){
+  const cand = filled(); if (!cand.length || V.sweeping) return;
+  const target = cand[Math.floor(Math.random() * cand.length)];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || cand.length === 1){ openSquare(target); sfx.pick(); render(); scrollToPanel(); return; }
+  const token = V.sweepToken = (V.sweepToken || 0) + 1;
+  V.sweeping = true; S.open = -1; render();
+  const seq = shuffle(cand).slice(0, Math.min(10, cand.length)).filter(i => i !== target);
+  seq.push(target);
+  let k = 0;
+  const step = () => {
+    if (token !== V.sweepToken) return;   // cancelled (new board, settings)
+    document.querySelectorAll('.cell.sweep').forEach(t => t.classList.remove('sweep'));
+    const el = document.querySelector(`.cell[data-cell="${seq[k]}"]`); if (el) el.classList.add('sweep');
+    sfx.tap();
+    k++;
+    if (k < seq.length) setTimeout(step, 70 + k * 14);
+    else setTimeout(() => { if (token !== V.sweepToken) return; V.sweeping = false; openSquare(target); sfx.pick(); render(); scrollToPanel(); announce(); }, 260);
+  };
+  step();
+}
+// On narrow screens the open card is below the board: bring it into view only if it is hidden.
+function cancelSweep(){ V.sweepToken = (V.sweepToken || 0) + 1; V.sweeping = false; }
+// Short message for screen readers after a card opens or is replaced.
+function announce(msg){
+  const el = document.getElementById('status'); if (!el) return;
+  if (!msg){ const id = S.board[S.open]; if (!id) return; const c = cardById(id); msg = `Card ${S.open + 1} is open. ${c.s.replace(/[\[\]]/g, '')}`; }
+  el.textContent = msg;
+}
+function scrollToPanel(){
+  const p = document.getElementById('panel'); if (!p) return;
+  const r = p.getBoundingClientRect();
+  if (r.top > window.innerHeight - 80) p.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* ================= sound ================= */
+let AC = null;
+function tone(freq, dur = .12, type = 'sine', gain = .05, when = 0){
+  if (!P.sound) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch(e){}
+}
+const sfx = {
+  tap(){ tone(740, .04, 'triangle', .03); },
+  pick(){ [523, 784].forEach((f, i) => tone(f, .16, 'triangle', .06, i * .08)); },
+  deal(){ tone(392, .1, 'triangle', .04); },
+  tick(){ tone(880, .05, 'square', .025); },
+  chime(){ [784, 988, 1175].forEach((f, i) => tone(f, .5, 'sine', .06, i * .16)); },
+};
+
+/* ================= saving ================= */
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function savePrefs(){ try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch(e){} }
+// Accept saved data only in the expected shape: known ids, no duplicates.
+function loadSaved(){
+  let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch(e){ return false; }
+  if (!d || d.v !== 1 || !Array.isArray(d.board) || d.board.length !== 16 || !Array.isArray(d.deck)) return false;
+  const ids = new Set(CONTENT.cards.map(c => c.id)), seen = new Set();
+  const ok = id => typeof id === 'string' && ids.has(id) && !seen.has(id) && seen.add(id);
+  const board = d.board.map(id => (id === null ? null : ok(id) ? id : null));
+  const deck = d.deck.filter(ok);
+  const used = Array.isArray(d.used) ? d.used.filter(ok) : [];
+  // cards that are nowhere (for example new cards added to CONTENT) go to the end of the deck
+  CONTENT.cards.forEach(c => { if (!seen.has(c.id)) deck.push(c.id); });
+  // empty squares only happen when the deck has run out, so refill any others
+  for (let i = 0; i < 16; i++) if (!board[i] && deck.length) board[i] = deck.shift();
+  const back = {};
+  if (d.back && typeof d.back === 'object') for (const [id, n] of Object.entries(d.back)) if (ids.has(id) && Number.isInteger(n) && n > 0 && n < 100) back[id] = n;
+  S = { v: 1, board, deck, used, back, open: Number.isInteger(d.open) && d.open >= 0 && d.open < 16 && board[d.open] ? d.open : -1, done: Number.isInteger(d.done) && d.done >= 0 ? d.done : 0 };
+  return true;
+}
+function loadPrefs(){ try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p){ if (typeof p.sound === 'boolean') P.sound = p.sound; if (CONTENT.timerChoices.includes(p.timer)) P.timer = p.timer; } } catch(e){} }
+
+/* ================= events ================= */
+function toggleFull(){ const d = document, el = d.documentElement; try { (d.fullscreenElement ? d.exitFullscreen() : el.requestFullscreen()).catch(() => {}); } catch(e){} }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a !== 'newboard' && V.confirmNew){ V.confirmNew = false; }
+  if (a === 'pick') pickRandom();
+  else if (a === 'tile'){ if (V.sweeping) return; const i = +b.dataset.i; if (S.open === i) return; openSquare(i); sfx.pick(); render(); scrollToPanel(); announce(); }
+  else if (a === 'done'){ const i = S.open; doneRound(); sfx.deal(); render(); announce(S.board[i] ? `Card ${i + 1} has been replaced. ${S.deck.length} cards left in the deck.` : `Card ${i + 1} has been removed. The deck is empty.`); }
+  else if (a === 'close'){ closeCard(); render(); }
+  else if (a === 'lang'){ V.lang = !langOpen(); render(); }
+  else if (a === 'tgo') timerToggle();
+  else if (a === 'tlen'){ P.timer = +b.dataset.s; savePrefs(); timerReset(); drawTimer(); }
+  else if (a === 'newboard'){ if (V.confirmNew){ V.confirmNew = false; cancelSweep(); newBoard(); timerStop(); announce('A new board is ready.'); } else V.confirmNew = true; render(); }
+  else if (a === 'settings'){ cancelSweep(); timerStop(); V.screen = 'settings'; render(); scrollTo(0, 0); }
+  else if (a === 'back'){ V.screen = 'board'; timerReset(); render(); scrollTo(0, 0); }
+  else if (a === 'qr'){ V.qr = !V.qr; render(); }
+  else if (a === 'sound'){ P.sound = !P.sound; savePrefs(); render(); }
+  else if (a === 'full') toggleFull();
+});
+document.addEventListener('keydown', e => {
+  if (V.screen !== 'board') return;
+  if (e.key === 'f' || e.key === 'F') toggleFull();
+  else if (e.key === 'p' || e.key === 'P') pickRandom();
+  else if (e.key === ' ' && S.open >= 0 && !e.target.closest('button,a,input')){ e.preventDefault(); timerToggle(); }
+});
+
+/* ================= start ================= */
+loadPrefs();
+if (!loadSaved()) newBoard();
+T.left = P.timer;
+V.flipKey = S.open >= 0 ? S.board[S.open] : '';
+render();
+</script>
+</body>
+</html>
