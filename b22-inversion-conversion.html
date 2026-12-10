@@ -6,7 +6,7 @@
             the third player can steal the card. Part 2: short speeches and
             stories with inversion, with planning and speaking timers.
             Print cards for a paper version. Goes with b22-inversion.html.
-  Version:  1.1 · 2026-11-27 (title reflection fixed)
+  Version:  1.2 · 2026-12-10 (card visible to everyone; answer hidden until the reader shows it; printed answers upside down)
   Edit:     All cards and prompts are in the CONTENT section at the top of
             the script. Mini-format: [words] = inverted words (highlighted).
             Keep the number of cards in each set divisible by 3, so that
@@ -127,6 +127,10 @@ mark.inv{background:var(--accent-soft);color:var(--accent);font-weight:800;text-
 .answer{border-top:2px dashed var(--line);margin-top:.9rem;padding-top:.7rem}
 .answer h3{font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin-bottom:.2rem}
 .answer p{font-style:italic;font-size:1.1rem;margin:.2rem 0}
+.ansbody{transition:filter .2s}
+.ansbody.hidden{filter:blur(8px);user-select:none;pointer-events:none}
+.ansbody.hidden mark.inv{background:none;color:inherit;text-decoration:none;font-weight:inherit;padding:0}
+.btn.peek{width:17rem;max-width:100%;white-space:nowrap;margin-top:.6rem}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem}
 .actions .btn{width:100%;min-height:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.2;padding:.7rem .6rem}
 .status{min-height:3.2rem;margin-top:.8rem;font-weight:700}
@@ -184,6 +188,9 @@ body.ingame .coc-footer{display:none}
   .pc .ps{font-size:8.5pt;text-transform:uppercase;letter-spacing:.04em;color:#444;margin-bottom:1.5mm}
   .pc .pb{font-weight:700;font-size:11.5pt;margin-bottom:3mm}
   .pc .pa{font-style:italic;font-size:10pt}
+  .pgrid:not(.sp) .pc{display:flex;flex-direction:column}
+  .pans{margin-top:auto;transform:rotate(180deg);border-bottom:1px dotted #999;padding-bottom:1.5mm}
+  .pans .pal{font-size:7.5pt;color:#555;margin-top:1mm;font-style:normal}
   .pc .pa mark{background:none;color:#000;font-weight:700;text-decoration:underline}
   .pc .pt{font-weight:700;font-size:12pt;margin:1mm 0 2mm}
   .pfoot{font-size:8pt;color:#555;margin-top:3mm;display:flex;justify-content:space-between}
@@ -212,11 +219,11 @@ const CONTENT = {
   speakRounds: 3,                    // fewer if there are not enough prompts
 
   how: [
-    'Sit in a group of three. One phone is enough.',
-    'The reader holds the phone and reads the sentence in bold to the player on their right.',
-    'That player says the sentence again with inversion. The reader checks the answer on the phone.',
-    'If it is right, that player wins the card. If not, the third player can steal it. If nobody gets it, the reader keeps the card.',
-    'Then pass the phone to the right. The new reader reads the next card.',
+    'Sit in a group of three. Put one phone in the middle of the table, so everyone can see the card.',
+    'The player whose turn it is reads the sentence in bold and says it again with inversion.',
+    'The reader taps Show answer, turns the phone to check, and then taps Hide answer.',
+    'If it is right, that player wins the card. If not, the next player can steal it. If nobody gets it, the reader keeps the card.',
+    'After each card, the answer is shown to everyone. Then the next player becomes the reader.',
   ],
 
   // Each card: sit = situation, plain = sentence to read, ans = accepted answers
@@ -276,7 +283,7 @@ const KEY = 'b22-inversion-conversion.v1', PKEY = 'b22-inversion-conversion.pref
 // S is the game: phase = setup | convert | end | review | speak | speakEnd | settings
 let S = freshState();
 let P = { sound: true };
-const V = { qr: false, last: '', resumeOffer: false };
+const V = { qr: false, last: '', resumeOffer: false, peek: false };
 const T = { mode: 'plan', left: 0, running: false, endAt: 0, tick: null };   // Part 2 timer (not saved)
 
 function freshState(names){
@@ -474,7 +481,7 @@ function renderConvert(){
   const round = Math.floor(S.i / S.n) + 1, rounds = S.deck.length / S.n;
   let who = '', actions = '', status = '';
   if (S.step === 'read'){
-    who = `<b>${esc(pname(r))}</b>, hold the phone and read the sentence in bold to <b>${esc(pname(cv))}</b>. Then tap whether ${esc(pname(cv))} got it right.`;
+    who = `<b>${esc(pname(cv))}</b>, read the sentence and say it with inversion. <b>${esc(pname(r))}</b> is the reader and checks the answer.`;
     actions = `<button class="btn good" data-act="j" data-o="conv">✓ Right</button><button class="btn" data-act="j" data-o="miss">✗ Not quite</button>`;
   } else if (S.step === 'steal'){
     who = `<b>${esc(pname(st))}</b>, you can steal the card: say the sentence with inversion. <b>${esc(pname(r))}</b> checks the answer.`;
@@ -484,7 +491,7 @@ function renderConvert(){
     who = w === r ? `Nobody got it, so <b>${esc(pname(r))}</b> keeps the card.` : `<b>${esc(pname(w))}</b> wins the card!`;
     const last = S.i >= S.deck.length - 1;
     actions = `<button class="btn primary" data-act="next">${last ? 'See the results →' : 'Next card →'}</button><span></span>`;
-    status = last ? '' : `Pass the phone to <b>${esc(pname(cv))}</b>, who reads the next card.`;
+    status = last ? '' : `Next card: <b>${esc(pname(cv))}</b> is the reader.`;
   }
   const flipKey = 'c' + S.i;
   app.innerHTML = `
@@ -495,13 +502,23 @@ function renderConvert(){
       <div class="sit"><span class="pill set">Set ${esc(c.set)}</span>${c.inf ? '<span class="pill inf">Informal</span>' : ''}<span class="s">${esc(c.sit)}</span></div>
       <p class="plain">${esc(c.plain)}</p>
       ${S.easy ? `<p class="start">Start with: ${esc(c.start)}</p>` : ''}
-      <div class="answer"><h3>Answer · for the reader only</h3>${c.ans.map(a => `<p>${fmt(a)}</p>`).join('')}</div>
+      ${answerHTML(c)}
     </div>
     <div class="actions">${actions}</div>
     <p class="status">${status}</p>
     <div class="row undo"><button class="btn ghost" data-act="undo"${S.history.length ? '' : ' disabled'}>↶ Undo</button></div>`;
 }
 
+// The answer is hidden while players are trying; the reader can show it, and everyone sees it once the card is decided.
+function answerHTML(c){
+  const decided = S.step === 'done', show = decided || V.peek;
+  const body = c.ans.map(a => `<p>${fmt(a)}</p>`).join('');
+  if (decided) return `<div class="answer"><h3>Answer</h3><div class="ansbody">${body}</div></div>`;
+  return `<div class="answer"><h3>Answer · for ${esc(pname(reader()))}, the reader</h3>
+    <div class="ansbody${show ? '' : ' hidden'}"${show ? '' : ' aria-hidden="true"'}>${body}</div>
+    ${show ? '' : '<p class="sr">The answer is hidden.</p>'}
+    <button class="btn peek" data-act="peek" aria-pressed="${show}">${show ? 'Hide answer' : 'Show answer (reader only)'}</button></div>`;
+}
 function renderEnd(){
   const t = tally(), max = Math.max(...t);
   const order = t.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v);
@@ -572,7 +589,7 @@ function buildPrint(){
   for (const set of CONTENT.sets){
     const chunk = set.cards.map(c => ({ ...c, set: set.id }));
     pages.push(`<div class="pp"><h2>${esc(CONTENT.title)} · ${esc(set.name)}</h2><div class="pgrid">${chunk.map(c =>
-      `<div class="pc"><div class="ps">${esc(c.id)} · ${esc(c.sit)}${c.inf ? ' · informal' : ''}</div><div class="pb">${esc(c.plain)}</div>${c.ans.map(a => `<div class="pa">${fmt(a)}</div>`).join('')}</div>`).join('')}</div>${foot}</div>`);
+      `<div class="pc"><div class="ps">${esc(c.id)} · ${esc(c.sit)}${c.inf ? ' · informal' : ''}</div><div class="pb">${esc(c.plain)}</div><div class="pans"><div class="pal">Answer · reader: turn the card</div>${c.ans.map(a => `<div class="pa">${fmt(a)}</div>`).join('')}</div></div>`).join('')}</div>${foot}</div>`);
   }
   pages.push(`<div class="pp"><h2>${esc(CONTENT.title)} · Part 2: Say it like you mean it</h2><div class="pgrid sp">${CONTENT.prompts.map(p =>
     `<div class="pc"><div class="ps">${esc(p.id)}${p.inf ? ' · informal' : ''}</div><div class="pt">${esc(p.sit)}</div><div>Start with: <b>${esc(p.starter)}</b></div><div class="ps" style="margin-top:3mm">Plan for 1 minute. Speak for about 45 seconds. Listeners ask one follow-up question.</div></div>`).join('')}</div>${foot}</div>`);
@@ -647,9 +664,10 @@ document.addEventListener('click', e => {
   else if (a === 'set'){ const id = b.dataset.id; S.sets = S.sets.includes(id) ? S.sets.filter(x => x !== id) : CONTENT.sets.map(s => s.id).filter(x => x === id || S.sets.includes(x)); save(); render(); }
   else if (a === 'easy'){ S.easy = !S.easy; save(); render(); }
   else if (a === 'start' || a === 'again'){ V.resumeOffer = false; startGame(); render(); scrollTo(0, 0); }
-  else if (a === 'j'){ judge(b.dataset.o); if (['conv', 'steal'].includes(b.dataset.o)) sfx.win(); render(); }
-  else if (a === 'undo'){ undo(); render(); }
-  else if (a === 'next'){ nextCard(); render(); scrollTo(0, 0); }
+  else if (a === 'peek'){ V.peek = !V.peek; render(); }
+  else if (a === 'j'){ V.peek = false; judge(b.dataset.o); if (['conv', 'steal'].includes(b.dataset.o)) sfx.win(); render(); }
+  else if (a === 'undo'){ V.peek = false; undo(); render(); }
+  else if (a === 'next'){ V.peek = false; nextCard(); render(); scrollTo(0, 0); }
   else if (a === 'review'){ S.phase = 'review'; render(); scrollTo(0, 0); }
   else if (a === 'backend'){ S.phase = 'end'; render(); scrollTo(0, 0); }
   else if (a === 'speakstart'){ V.resumeOffer = false; startSpeak(); render(); scrollTo(0, 0); }
