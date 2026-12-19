@@ -42,8 +42,6 @@
 </style>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❓</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -71,7 +69,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -109,7 +107,7 @@ body::before {
 }
 
 .intro-eyebrow {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.72rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -120,7 +118,7 @@ body::before {
 }
 
 .intro-title {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: clamp(2.1rem, 7.5vw, 3.8rem);
   font-weight: 900;
   line-height: 1.05;
@@ -157,7 +155,7 @@ body::before {
 }
 
 .context-label {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -173,7 +171,7 @@ body::before {
 
 .context-item { display: flex; flex-direction: column; gap: 0.15rem; }
 .context-item .val {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--teal);
@@ -196,7 +194,7 @@ body::before {
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 0.4rem 0.9rem;
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.75rem;
   color: var(--text-soft);
   display: flex;
@@ -206,7 +204,7 @@ body::before {
 .meta-pill span { color: var(--teal-light); }
 
 .btn-start {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -253,7 +251,7 @@ body::before {
 }
 
 .q-num {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 3.5rem;
   font-weight: 900;
   line-height: 1;
@@ -262,7 +260,7 @@ body::before {
 }
 
 .q-total {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -275,7 +273,7 @@ body::before {
   border: 1px solid rgba(46,200,212,0.2);
   border-radius: 20px;
   padding: 0.3rem 0.8rem;
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -312,7 +310,7 @@ body::before {
 }
 
 .dialogue-speaker {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -340,7 +338,7 @@ body::before {
   margin-top: 0.2rem;
   padding-top: 0.65rem;
   border-top: 1px solid var(--border);
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   letter-spacing: 0.05em;
 }
 
@@ -372,7 +370,7 @@ body::before {
 }
 
 .option-key {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.73rem;
   font-weight: 500;
   width: 26px; height: 26px;
@@ -441,7 +439,7 @@ body::before {
 .nav-buttons { display: flex; gap: 0.75rem; align-items: center; }
 
 .btn-next {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   background: var(--teal);
@@ -460,7 +458,7 @@ body::before {
 .btn-next:active { transform: scale(0.98); }
 
 .btn-back {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   background: transparent;
@@ -516,7 +514,7 @@ body::before {
 }
 
 .score-big {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 2.8rem;
   font-weight: 900;
   color: var(--teal);
@@ -525,14 +523,14 @@ body::before {
 }
 
 .score-denom {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 0.2rem;
 }
 
 .result-title {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: clamp(1.4rem, 5vw, 2.1rem);
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -582,7 +580,7 @@ body::before {
 .review-q strong { color: var(--text); font-weight: 500; }
 
 .btn-restart {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   background: transparent;

@@ -42,7 +42,6 @@
 </style>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --navy:   #1a1f3a;
@@ -86,7 +85,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
     background: var(--cream);
     color: var(--text);
     min-height: 100vh;
@@ -109,7 +108,7 @@
     );
   }
   .site-header h1 {
-    font-family: 'Fraunces', serif;
+    font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif;
     font-size: clamp(1.4rem, 4vw, 2.2rem);
     font-weight: 900;
     color: var(--cream);
@@ -142,7 +141,7 @@
     border: none;
     border-bottom: 3px solid transparent;
     color: rgba(247,243,236,0.5);
-    font-family: 'DM Sans', sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
     font-size: 0.72rem;
     font-weight: 500;
     cursor: pointer;
@@ -183,7 +182,7 @@
     font-size: 1.6rem; flex-shrink: 0;
   }
   .activity-meta h2 {
-    font-family: 'Fraunces', serif;
+    font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif;
     font-size: 1.45rem; font-weight: 700;
     line-height: 1.15; color: var(--navy);
   }
@@ -210,7 +209,7 @@
   .score-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
   .score-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
   .score-bar-fill { height: 100%; background: var(--green); border-radius: 4px; transition: width 0.4s ease; width: 0%; }
-  .score-fraction { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
+  .score-fraction { font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif; font-size: 1rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
 
   /* ── QUESTION CARD ── */
   .q-card {
@@ -242,7 +241,7 @@
     border: 2px solid var(--border);
     border-radius: 10px;
     text-align: left;
-    font-family: 'DM Sans', sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
     font-size: 0.92rem;
     color: var(--text);
     cursor: pointer;
@@ -264,7 +263,7 @@
   /* ── DROPDOWN FILL ── */
   .fill-sentence { font-size: 1rem; line-height: 2.2; color: var(--text); }
   .fill-select {
-    font-family: 'DM Sans', sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
     font-size: 0.9rem;
     padding: 4px 8px;
     border: 2px solid var(--blue);
@@ -289,7 +288,7 @@
     margin-top: 16px; padding: 11px 28px;
     background: var(--navy); color: var(--cream);
     border: none; border-radius: 10px;
-    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif; font-size: 0.9rem; font-weight: 600;
     cursor: pointer; transition: all 0.15s;
   }
   .check-btn:hover { background: #2a304f; transform: translateY(-1px); }
@@ -300,7 +299,7 @@
     padding: 10px 24px;
     background: transparent; color: var(--navy);
     border: 2px solid var(--navy); border-radius: 10px;
-    font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif; font-size: 0.88rem; font-weight: 600;
     cursor: pointer; transition: all 0.15s;
   }
   .next-btn:hover { background: var(--navy); color: var(--cream); }
@@ -335,7 +334,7 @@
   .sort-zone { border: 2px dashed var(--border); border-radius: 14px; padding: 14px; min-height: 140px; }
   .sort-zone.formal-zone   { border-color: #aac4f5; background: #f0f5ff; }
   .sort-zone.informal-zone { border-color: #f5c8a0; background: #fff8f0; }
-  .sort-zone-label { font-family: 'Fraunces', serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; }
+  .sort-zone-label { font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; }
   .formal-zone   .sort-zone-label { color: var(--blue); }
   .informal-zone .sort-zone-label { color: var(--orange); }
 
@@ -357,7 +356,7 @@
 
   .reg-place-btn {
     padding: 5px 12px; border-radius: 20px; border: 2px solid;
-    font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif; font-size: 0.75rem; font-weight: 600;
     cursor: pointer; transition: all 0.15s;
   }
   .formal-btn   { border-color: var(--blue);   color: var(--blue);   background: transparent; }
@@ -366,7 +365,7 @@
   .informal-btn:hover:not(:disabled) { background: var(--orange); color: white; }
   .reg-remove-btn {
     padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border);
-    font-family: 'DM Sans', sans-serif; font-size: 0.72rem;
+    font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif; font-size: 0.72rem;
     color: var(--text-muted); background: white; cursor: pointer;
   }
   .reg-remove-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
@@ -376,19 +375,19 @@
   #results-screen { display: none; text-align: center; padding: 40px 20px; animation: fadeIn 0.4s ease; }
   #results-screen.show { display: block; }
   .results-trophy { font-size: 4rem; margin-bottom: 16px; }
-  .results-title  { font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
+  .results-title  { font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif; font-size: 2rem; font-weight: 900; color: var(--navy); margin-bottom: 8px; }
   .results-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 32px; }
   .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: 12px; margin-bottom: 32px; text-align: left; }
   .result-card { background: var(--warm-white); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
   .result-card-title { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
-  .result-card-score { font-family: 'Fraunces', serif; font-size: 1.3rem; font-weight: 700; }
+  .result-card-score { font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif; font-size: 1.3rem; font-weight: 700; }
   .result-card-score.full    { color: var(--correct); }
   .result-card-score.partial { color: var(--gold); }
   .result-card-score.low     { color: var(--incorrect); }
   .restart-btn {
     padding: 14px 36px; background: var(--navy); color: var(--cream);
     border: none; border-radius: 12px;
-    font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 700;
+    font-family: 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Iowan Old Style', 'Georgia', 'Noto Serif', serif; font-size: 1rem; font-weight: 700;
     cursor: pointer; transition: all 0.2s;
   }
   .restart-btn:hover { background: var(--blue); transform: translateY(-2px); }
@@ -411,6 +410,9 @@
     .results-grid    { grid-template-columns: 1fr 1fr; }
     .q-card          { padding: 16px; }
   }
+
+  /* keep the old 40 px tap height after the font change */
+  .nav-btn{min-height:40px}
 </style>
 </head>
 <body>

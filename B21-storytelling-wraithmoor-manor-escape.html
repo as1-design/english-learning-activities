@@ -42,15 +42,13 @@
 </style>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏚️</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0b0a10; --bg2:#15121d; --panel:#1d1826; --panel2:#262033; --line:#3a3148;
   --ink:#ece4d4; --muted:#a99fb5; --gold:#e8b04b; --gold2:#f6d48a; --blood:#c8433b;
   --ok:#7fc77a; --ghost:#9fd3e6; --paper:#efe3c6; --paperInk:#2b2116;
   --manner:#e8b04b; --time:#9fd3e6; --place:#c39be8; --freq:#7fc77a; --degree:#e98a7d;
-  --serif:"IM Fell English", Georgia, serif; --title:"Cinzel", Georgia, serif;
+  --serif:"Garamond", "Hoefler Text", "Palatino Linotype", "Palatino", "Book Antiqua", "Georgia", serif; --title:"Palatino Linotype", "Palatino", "Book Antiqua", "Iowan Old Style", "Georgia", "Noto Serif", serif;
   --sans:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 *{box-sizing:border-box}
@@ -244,6 +242,9 @@ textarea{min-height:200px;font-family:var(--serif);font-size:1.12rem;line-height
 .ghostfly{position:fixed;font-size:3rem;z-index:70;pointer-events:none;animation:fly 2.4s ease-in forwards}
 @keyframes fly{from{opacity:0;transform:translate(0,30px) scale(.6)}20%{opacity:1}to{opacity:0;transform:translate(var(--dx),-60vh) scale(1.4)}}
 @media print{.bar,.fog,.btn,.iconbtn{display:none!important}body{background:#fff;color:#000}}
+
+/* Cinzel was a small-capitals font: keep that look with system fonts */
+h1,h2,h3,.bar .team,.keyslot,.step,.door .num,.door .dt,.bin h4,.tab,.paper h3,.count,.plus,.timeup b,.dial,.digit{font-variant-caps:small-caps}
 </style>
 </head>
 <body>

@@ -42,8 +42,6 @@
 </style>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❓</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -73,7 +71,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -114,7 +112,7 @@ body::before {
 }
 
 .intro-eyebrow {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.72rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -125,7 +123,7 @@ body::before {
 }
 
 .intro-title {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: clamp(2.2rem, 8vw, 4rem);
   font-weight: 900;
   line-height: 1.05;
@@ -160,7 +158,7 @@ body::before {
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 0.45rem 1rem;
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.78rem;
   color: var(--text-soft);
   display: flex;
@@ -171,7 +169,7 @@ body::before {
 .meta-pill span { color: var(--violet-light); }
 
 .btn-start {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -223,7 +221,7 @@ body::before {
 }
 
 .q-num {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 3.5rem;
   font-weight: 900;
   line-height: 1;
@@ -232,7 +230,7 @@ body::before {
 }
 
 .q-total {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -246,7 +244,7 @@ body::before {
   border: 1px solid rgba(124,92,252,0.25);
   border-radius: 20px;
   padding: 0.3rem 0.8rem;
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -291,7 +289,7 @@ body::before {
 }
 
 .option-key {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.75rem;
   font-weight: 500;
   width: 26px; height: 26px;
@@ -395,7 +393,7 @@ body::before {
 
 /* Next button */
 .btn-next {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   background: var(--violet);
@@ -459,7 +457,7 @@ body::before {
 }
 
 .score-big {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 2.8rem;
   font-weight: 900;
   color: var(--lime);
@@ -468,14 +466,14 @@ body::before {
 }
 
 .score-denom {
-  font-family: 'DM Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', 'Roboto Mono', monospace;
   font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 0.2rem;
 }
 
 .result-title {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: clamp(1.4rem, 5vw, 2.2rem);
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -528,7 +526,7 @@ body::before {
 .review-q strong { color: var(--text); font-weight: 500; }
 
 .btn-restart {
-  font-family: 'Unbounded', sans-serif;
+  font-family: 'Avenir Next', 'Avenir', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   background: transparent;
